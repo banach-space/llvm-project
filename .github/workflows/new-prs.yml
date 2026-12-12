@@ -18,6 +18,7 @@ jobs:
   greeter:
     runs-on: ubuntu-26.04
     permissions:
+      contents: read
       pull-requests: write
     container:
       image: "ghcr.io/llvm/amd64/ci-ubuntu-26.04-github-automation:latest@sha256:a8499c90a5890da942693c3e6a28113c2b851037c5facbb102a271f690439472"
@@ -32,16 +33,19 @@ jobs:
       (github.event.pull_request.author_association != 'COLLABORATOR') &&
       (github.event.pull_request.author_association != 'CONTRIBUTOR') &&
       (github.event.pull_request.author_association != 'MANNEQUIN') &&
-      (github.event.pull_request.author_association != 'MEMBER') &&
-      (github.event.pull_request.author_association != 'OWNER')
+      (github.event.pull_request.author_association != 'MEMBER')
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.repository == 'banach-space/llvm-project' && 'refs/heads/andrzej/test' || github.sha }}
+          persist-credentials: false
       - name: Greet Author
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          github-automation.py \
+          ./llvm/utils/git/github-automation.py \
             --token "$GH_TOKEN" \
             pr-greeter \
             --issue-number "$ISSUE_NUMBER" \
