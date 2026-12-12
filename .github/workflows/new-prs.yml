@@ -18,13 +18,14 @@ jobs:
   greeter:
     runs-on: ubuntu-26.04
     permissions:
+      contents: read
       pull-requests: write
     container:
       image: "ghcr.io/llvm/amd64/ci-ubuntu-26.04-github-automation:latest@sha256:a8499c90a5890da942693c3e6a28113c2b851037c5facbb102a271f690439472"
-    # Only comment on PRs that have been opened for the first time, by someone
-    # new to LLVM or to GitHub as a whole. Ideally we'd look for FIRST_TIMER
+    # Greet new contributors and repository owners when they open a PR.
+    # To identify new contributors, ideally we'd look for FIRST_TIMER
     # or FIRST_TIME_CONTRIBUTOR, but this does not appear to work. Instead check
-    # that we do not have any of the other author associations.
+    # for the excluded author associations below.
     # See https://docs.github.com/en/webhooks/webhook-events-and-payloads?actionType=opened#pull_request
     # for all the possible values.
     if: >-
@@ -32,16 +33,22 @@ jobs:
       (github.event.pull_request.author_association != 'COLLABORATOR') &&
       (github.event.pull_request.author_association != 'CONTRIBUTOR') &&
       (github.event.pull_request.author_association != 'MANNEQUIN') &&
-      (github.event.pull_request.author_association != 'MEMBER') &&
-      (github.event.pull_request.author_association != 'OWNER')
+      (github.event.pull_request.author_association != 'MEMBER')
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Use the fork's test branch independently of which PR triggered the job.
+          ref: ${{ github.repository == 'banach-space/llvm-project' && 'refs/heads/andrzej/test' || github.sha }}
+          persist-credentials: false
+          sparse-checkout: llvm/utils/git/github-automation.py
+          sparse-checkout-cone-mode: false
       - name: Greet Author
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          github-automation.py \
+          ./llvm/utils/git/github-automation.py \
             --token "$GH_TOKEN" \
             pr-greeter \
             --issue-number "$ISSUE_NUMBER" \
